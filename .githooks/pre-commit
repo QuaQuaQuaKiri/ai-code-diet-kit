@@ -1,0 +1,20 @@
+#!/bin/sh
+# Minimal Git pre-commit gate: runs Anti-Bloat AST check + Black-Box Contract Tests
+# Install once: git config core.hooksPath .githooks
+
+echo "[pre-commit] Running Anti-Bloat AST gate..."
+python guardrails/check_ai_bloat.py src/order_settlement.py
+if [ $? -ne 0 ]; then
+  echo "[pre-commit] BLOCKED by Anti-Bloat gate. Clean up over-defensive bloat before committing."
+  exit 1
+fi
+
+echo "[pre-commit] Running Black-Box Contract tests..."
+python -m unittest discover -s tests -p "test_*.py" -v
+if [ $? -ne 0 ]; then
+  echo "[pre-commit] BLOCKED by Contract tests (possible Fix-A-Break-B regression)."
+  exit 1
+fi
+
+echo "[pre-commit] All minimal constraints passed."
+exit 0
